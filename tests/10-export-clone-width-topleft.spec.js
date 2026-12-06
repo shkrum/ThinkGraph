@@ -241,5 +241,26 @@ test.describe('High-Res Export, HTML Export, Clone, Top-Left Spawn, Empty Desc, 
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.png$/);
   });
+
+  test('scales group title font size proportionally with group block size', async ({ page }) => {
+    await page.locator('#btn-add-group').click();
+    const defaultFontSize = await page.locator('.gnode.ggroup .group-title').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    expect(defaultFontSize).toBeGreaterThanOrEqual(15);
+
+    // Create/resize a large group (1600x1000) and verify title scales up substantially and stays visible
+    await page.evaluate(() => {
+      const g = state.nodes.find(n => n.type === 'group');
+      g.w = 1600;
+      g.h = 1000;
+      g.title = 'Enterprise Architecture Cluster';
+      renderAll();
+    });
+
+    const largeTitle = page.locator('.gnode.ggroup .group-title').first();
+    await expect(largeTitle).toBeVisible();
+    const largeFontSize = await largeTitle.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    expect(largeFontSize).toBeGreaterThanOrEqual(40);
+    expect(largeFontSize).toBeGreaterThan(defaultFontSize * 2);
+  });
 });
 

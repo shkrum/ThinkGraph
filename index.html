@@ -229,14 +229,14 @@ body{
 .ggroup .group-icon{font-size:13px;opacity:0.85}
 .ggroup .group-title{
   font-family:'Inter',sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em;
-  color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:40px;
+  color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:40px;
 }
 .ggroup .group-count{
   font-size:10px;font-weight:600;color:#a5b4fc;background:rgba(99,102,241,0.18);
   border-radius:999px;padding:1px 7px;white-space:nowrap;
 }
 body.light-theme .gnode.ggroup{box-shadow:none}
-body.light-theme .ggroup .group-title{color:#1e293b}
+body.light-theme .ggroup .group-title{color:#0f172a}
 body.light-theme .ggroup .group-count{color:#4338ca}
 
 /* Node header bar with priority */
@@ -3031,11 +3031,28 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+function getGroupTypography(w, h) {
+  const gw = w || 520, gh = h || 340;
+  const sizeMetric = Math.max(gw, (gw + gh) * 0.6);
+  const gScale = Math.max(0.85, Math.min(6, sizeMetric / 520));
+  return {
+    titleSize: Math.max(14, Math.round(16 * gScale)),
+    iconSize: Math.max(13, Math.round(14 * gScale)),
+    countSize: Math.max(10, Math.round(11 * gScale)),
+    padV: Math.max(5, Math.round(6 * gScale)),
+    padH: Math.max(10, Math.round(14 * gScale)),
+    margin: Math.max(8, Math.round(10 * gScale)),
+    gap: Math.max(6, Math.round(8 * gScale)),
+    radius: Math.max(8, Math.round(10 * gScale)),
+  };
+}
+
 function buildGroupEl(node) {
   const isSel = state.selectedNodeId === node.id;
   const w = node.w || 520, h = node.h || 340;
   const border = node.borderColor || '#818cf8';
   const memberCount = getGroupMembers(node).length;
+  const gt = getGroupTypography(w, h);
 
   const el = document.createElement('div');
   el.className = 'gnode ggroup' + (isSel ? ' selected' : '');
@@ -3054,10 +3071,10 @@ function buildGroupEl(node) {
     <div class="resize-handle resize-ne" data-corner="ne" data-node-id="${node.id}" title="Resize group"></div>
     <div class="resize-handle resize-se" data-corner="se" data-node-id="${node.id}" title="Resize group"></div>
     <div class="resize-handle resize-sw" data-corner="sw" data-node-id="${node.id}" title="Resize group"></div>
-    <div class="group-head" style="border-color:${hexToRgba(border, 0.55)};background:${hexToRgba(border, 0.16)}">
-      <span class="group-icon" style="color:${esc(border)}">▣</span>
-      <div class="group-title" data-field="title" data-node-id="${node.id}">${esc(node.title)}</div>
-      ${memberCount ? `<span class="group-count" title="Nodes inside this group">${memberCount}</span>` : ''}
+    <div class="group-head" style="border-color:${hexToRgba(border, 0.65)};background:${hexToRgba(border, 0.24)};margin:${gt.margin}px;padding:${gt.padV}px ${gt.padH}px;gap:${gt.gap}px;border-radius:${gt.radius}px;max-width:calc(100% - ${gt.margin * 2}px)">
+      <span class="group-icon" style="color:${esc(border)};font-size:${gt.iconSize}px;line-height:1">▣</span>
+      <div class="group-title" data-field="title" data-node-id="${node.id}" style="font-size:${gt.titleSize}px;line-height:1.25">${esc(node.title)}</div>
+      ${memberCount ? `<span class="group-count" title="Nodes inside this group" style="font-size:${gt.countSize}px;padding:${Math.max(1, Math.round(gt.padV * 0.3))}px ${Math.max(6, Math.round(gt.padH * 0.55))}px">${memberCount}</span>` : ''}
     </div>
   `;
   attachNodeEvents(el, node);
@@ -4251,15 +4268,36 @@ function attachNodeEvents(el, nodeData) {
             fresh.style.minHeight = newH + 'px';
             fresh.style.height = 'auto';
 
-            const scale = Math.max(0.65, Math.min(3.5, newW / 200));
-            const t = fresh.querySelector('.node-title');
-            if (t) t.style.fontSize = Math.max(12, Math.round(13 * scale)) + 'px';
-            const d = fresh.querySelector('.node-desc');
-            if (d) d.style.fontSize = Math.max(10, Math.round(11 * scale)) + 'px';
-            const imgWrap = fresh.querySelector('.node-img-wrap');
-            if (imgWrap) imgWrap.style.maxHeight = Math.max(70, Math.round(140 * scale)) + 10 + 'px';
-            const img = fresh.querySelector('.node-img-wrap img, .node-img-wrap video');
-            if (img) img.style.maxHeight = Math.max(70, Math.round(140 * scale)) + 'px';
+            if (isGroup(n)) {
+              const gt = getGroupTypography(newW, newH);
+              const gHead = fresh.querySelector('.group-head');
+              if (gHead) {
+                gHead.style.margin = gt.margin + 'px';
+                gHead.style.padding = `${gt.padV}px ${gt.padH}px`;
+                gHead.style.gap = gt.gap + 'px';
+                gHead.style.borderRadius = gt.radius + 'px';
+                gHead.style.maxWidth = `calc(100% - ${gt.margin * 2}px)`;
+              }
+              const gIcon = fresh.querySelector('.group-icon');
+              if (gIcon) gIcon.style.fontSize = gt.iconSize + 'px';
+              const gTitle = fresh.querySelector('.group-title');
+              if (gTitle) gTitle.style.fontSize = gt.titleSize + 'px';
+              const gCount = fresh.querySelector('.group-count');
+              if (gCount) {
+                gCount.style.fontSize = gt.countSize + 'px';
+                gCount.style.padding = `${Math.max(1, Math.round(gt.padV * 0.3))}px ${Math.max(6, Math.round(gt.padH * 0.55))}px`;
+              }
+            } else {
+              const scale = Math.max(0.65, Math.min(3.5, newW / 200));
+              const t = fresh.querySelector('.node-title');
+              if (t) t.style.fontSize = Math.max(12, Math.round(13 * scale)) + 'px';
+              const d = fresh.querySelector('.node-desc');
+              if (d) d.style.fontSize = Math.max(10, Math.round(11 * scale)) + 'px';
+              const imgWrap = fresh.querySelector('.node-img-wrap');
+              if (imgWrap) imgWrap.style.maxHeight = Math.max(70, Math.round(140 * scale)) + 10 + 'px';
+              const img = fresh.querySelector('.node-img-wrap img, .node-img-wrap video');
+              if (img) img.style.maxHeight = Math.max(70, Math.round(140 * scale)) + 'px';
+            }
           }
 
           renderConnections();
